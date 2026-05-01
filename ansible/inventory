@@ -1,0 +1,13 @@
+# Ansible Inventory for Chat Host
+# Localhost with sudo access
+
+[chat_servers]
+localhost ansible_connection=local ansible_become=true
+
+[chat_servers:vars]
+# Python interpreter
+ansible_python_interpreter=/usr/bin/python3
+
+# Uncomment and modify for remote hosts
+# ansible_user=ubuntu
+# ansible_ssh_private_key_file=~/.ssh/id_rsa

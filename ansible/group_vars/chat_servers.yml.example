@@ -1,0 +1,48 @@
+---
+# Example configuration for chat_servers group
+# Copy this file to chat_servers.yml and customize
+
+# llamacpp configuration
+llamacpp_version: "master"
+llamacpp_build_cuda: true
+llamacpp_server_host: "0.0.0.0"
+llamacpp_server_port: 8080
+llamacpp_model_path: "/opt/models/default.gguf"
+llamacpp_extra_args: "--ctx-size 4096 --threads 8"
+
+# Models to download
+models_list:
+  - name: "llama-3.2-3b-instruct"
+    repo: "bartowski/Llama-3.2-3B-Instruct-GGUF"
+    file: "Llama-3.2-3B-Instruct-Q4_K_M.gguf"
+  
+  # Uncomment to add more models
+  # - name: "mistral-7b-instruct"
+  #   repo: "TheBloke/Mistral-7B-Instruct-v0.2-GGUF"
+  #   file: "mistral-7b-instruct-v0.2.Q4_K_M.gguf"
+  
+  # - name: "phi-3-mini"
+  #   repo: "microsoft/Phi-3-mini-4k-instruct-gguf"
+  #   file: "Phi-3-mini-4k-instruct-q4.gguf"
+
+# HuggingFace token (for private models)
+# hf_token: "your_hf_token_here"
+
+# openwebui configuration
+openwebui_version: "main"
+openwebui_host: "0.0.0.0"
+openwebui_port: 3000
+openwebui_ollama_api_base_url: "http://localhost:8080"
+
+# Open WebUI environment variables
+openwebui_env:
+  HOST: "0.0.0.0"
+  PORT: "3000"
+  DATA_DIR: "/opt/openwebui/data"
+  OLLAMA_API_BASE_URL: "http://localhost:8080"
+  # Enable user signup (set to "false" to disable)
+  ENABLE_SIGNUP: "true"
+  # Enable login form
+  ENABLE_LOGIN_FORM: "true"
+  # Secret key for sessions (CHANGE THIS!)
+  WEBUI_SECRET_KEY: "change-this-to-a-random-secret-key"

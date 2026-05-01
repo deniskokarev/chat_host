@@ -1,0 +1,148 @@
+---
+# openwebui role tasks
+
+- name: Install system dependencies
+  ansible.builtin.apt:
+    name:
+      - git
+      - python3
+      - python3-pip
+      - python3-venv
+      - curl
+      - build-essential
+    state: present
+
+- name: Install Node.js (if enabled)
+  ansible.builtin.shell: |
+    curl -fsSL https://deb.nodesource.com/setup_{{ openwebui_node_version }}.x | bash -
+    apt-get install -y nodejs
+  args:
+    creates: /usr/bin/node
+  when: openwebui_install_node | bool
+
+- name: Verify Node.js installation
+  ansible.builtin.command:
+    cmd: node --version
+  register: node_version_output
+  changed_when: false
+
+- name: Display Node.js version
+  ansible.builtin.debug:
+    msg: "Node.js version: {{ node_version_output.stdout }}"
+
+- name: Verify npm installation
+  ansible.builtin.command:
+    cmd: npm --version
+  register: npm_version_output
+  changed_when: false
+
+- name: Display npm version
+  ansible.builtin.debug:
+    msg: "npm version: {{ npm_version_output.stdout }}"
+
+- name: Create openwebui group
+  ansible.builtin.group:
+    name: "{{ openwebui_group }}"
+    state: present
+
+- name: Create openwebui user
+  ansible.builtin.user:
+    name: "{{ openwebui_user }}"
+    group: "{{ openwebui_group }}"
+    shell: /bin/false
+    system: true
+    create_home: false
+    state: present
+
+- name: Create installation directory
+  ansible.builtin.file:
+    path: "{{ openwebui_install_dir }}"
+    state: directory
+    owner: "{{ openwebui_user }}"
+    group: "{{ openwebui_group }}"
+    mode: '0755'
+
+- name: Create data directory
+  ansible.builtin.file:
+    path: "{{ openwebui_data_dir }}"
+    state: directory
+    owner: "{{ openwebui_user }}"
+    group: "{{ openwebui_group }}"
+    mode: '0755'
+
+- name: Clone openwebui repository
+  ansible.builtin.git:
+    repo: "{{ openwebui_repo }}"
+    dest: "{{ openwebui_install_dir }}"
+    version: "{{ openwebui_version }}"
+    force: true
+  become_user: "{{ openwebui_user }}"
+  notify: rebuild openwebui
+
+- name: Create Python virtual environment
+  ansible.builtin.command:
+    cmd: "{{ openwebui_python_version }} -m venv venv"
+    chdir: "{{ openwebui_install_dir }}"
+    creates: "{{ openwebui_install_dir }}/venv/bin/activate"
+  become_user: "{{ openwebui_user }}"
+
+- name: Upgrade pip in virtual environment
+  ansible.builtin.command:
+    cmd: "{{ openwebui_install_dir }}/venv/bin/pip install --upgrade pip"
+  become_user: "{{ openwebui_user }}"
+  changed_when: false
+
+- name: Install Python dependencies
+  ansible.builtin.command:
+    cmd: "{{ openwebui_install_dir }}/venv/bin/pip install -r backend/requirements.txt"
+    chdir: "{{ openwebui_install_dir }}"
+  become_user: "{{ openwebui_user }}"
+  async: 1800
+  poll: 10
+  notify: restart openwebui
+
+- name: Install frontend dependencies
+  ansible.builtin.command:
+    cmd: npm ci
+    chdir: "{{ openwebui_install_dir }}"
+  become_user: "{{ openwebui_user }}"
+  async: 1800
+  poll: 10
+  when: openwebui_build_frontend | bool
+
+- name: Build frontend
+  ansible.builtin.command:
+    cmd: npm run build
+    chdir: "{{ openwebui_install_dir }}"
+  become_user: "{{ openwebui_user }}"
+  async: 1800
+  poll: 10
+  when: openwebui_build_frontend | bool
+  notify: restart openwebui
+
+- name: Install systemd service for openwebui
+  ansible.builtin.template:
+    src: openwebui.service.j2
+    dest: "/etc/systemd/system/{{ openwebui_service_name }}.service"
+    owner: root
+    group: root
+    mode: '0644'
+  notify:
+    - reload systemd
+    - restart openwebui
+
+- name: Create environment file
+  ansible.builtin.template:
+    src: openwebui.env.j2
+    dest: "{{ openwebui_install_dir }}/.env"
+    owner: "{{ openwebui_user }}"
+    group: "{{ openwebui_group }}"
+    mode: '0600'
+  notify: restart openwebui
+
+- name: Enable and start openwebui service
+  ansible.builtin.systemd:
+    name: "{{ openwebui_service_name }}"
+    enabled: true
+    state: started
+    daemon_reload: true

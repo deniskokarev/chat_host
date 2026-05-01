@@ -1,0 +1,33 @@
+---
+# llamacpp role defaults
+
+# Repository and version
+llamacpp_repo: "https://github.com/ggerganov/llama.cpp"
+llamacpp_version: "master"
+llamacpp_install_dir: "/opt/llamacpp"
+llamacpp_build_dir: "/opt/llamacpp/build"
+
+# Build options
+llamacpp_build_cuda: true
+llamacpp_build_vulkan: false
+llamacpp_build_opencl: false
+llamacpp_build_metal: false  # macOS only
+
+# Server configuration
+llamacpp_server_host: "0.0.0.0"
+llamacpp_server_port: 8080
+llamacpp_model_path: "/opt/models/default.gguf"
+llamacpp_extra_args: ""
+
+# System user
+llamacpp_user: "llamacpp"
+llamacpp_group: "llamacpp"
+
+# Service configuration
+llamacpp_service_name: "llamacpp"
+
+# CUDA settings (if llamacpp_build_cuda is true)
+llamacpp_cuda_architectures: ""  # e.g., "75;80;86" for specific architectures, empty for auto
+
+# Build threads (0 = auto-detect)
+llamacpp_build_threads: 0

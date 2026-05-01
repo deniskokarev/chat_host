@@ -1,0 +1,93 @@
+---
+# models role tasks
+
+- name: Install dependencies for downloading models
+  ansible.builtin.apt:
+    name:
+      - wget
+      - curl
+    state: present
+
+- name: Install huggingface-hub CLI
+  ansible.builtin.pip:
+    name: huggingface-hub
+    state: present
+    executable: pip3
+
+- name: Create models directory
+  ansible.builtin.file:
+    path: "{{ models_dir }}"
+    state: directory
+    owner: "{{ models_user }}"
+    group: "{{ models_group }}"
+    mode: '0755'
+
+- name: Login to HuggingFace (if token provided)
+  ansible.builtin.command:
+    cmd: "huggingface-cli login --token {{ hf_token }}"
+  environment:
+    HF_TOKEN: "{{ hf_token }}"
+  when: hf_token | length > 0
+  changed_when: false
+  no_log: true
+
+- name: Download models from HuggingFace
+  ansible.builtin.command:
+    cmd: >
+      huggingface-cli download {{ item.repo }} {{ item.file }}
+      --local-dir {{ models_dir }}
+      --local-dir-use-symlinks False
+    creates: "{{ models_dir }}/{{ item.file }}"
+  loop: "{{ models_list }}"
+  loop_control:
+    label: "{{ item.name }}"
+  async: "{{ models_download_timeout }}"
+  poll: 10
+  become_user: "{{ models_user }}"
+  when: item.repo is defined and item.file is defined
+  environment:
+    HF_TOKEN: "{{ hf_token | default('') }}"
+
+- name: Download models from direct URLs
+  ansible.builtin.get_url:
+    url: "{{ item.url }}"
+    dest: "{{ models_dir }}/{{ item.file }}"
+    owner: "{{ models_user }}"
+    group: "{{ models_group }}"
+    mode: '0644'
+    timeout: "{{ models_download_timeout }}"
+  loop: "{{ models_list }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when: item.url is defined and item.file is defined
+
+- name: Set permissions on downloaded models
+  ansible.builtin.file:
+    path: "{{ models_dir }}"
+    owner: "{{ models_user }}"
+    group: "{{ models_group }}"
+    mode: '0644'
+    recurse: true
+
+- name: Create symlink for default model (first in list)
+  ansible.builtin.file:
+    src: "{{ models_dir }}/{{ models_list[0].file }}"
+    dest: "{{ models_default_model_link }}"
+    owner: "{{ models_user }}"
+    group: "{{ models_group }}"
+    state: link
+  when:
+    - models_create_symlinks | bool
+    - models_list | length > 0
+
+- name: List downloaded models
+  ansible.builtin.command:
+    cmd: "ls -lh {{ models_dir }}/*.gguf"
+  register: models_list_output
+  changed_when: false
+  failed_when: false
+
+- name: Display downloaded models
+  ansible.builtin.debug:
+    msg: "{{ models_list_output.stdout_lines }}"
+  when: models_list_output.stdout_lines is defined

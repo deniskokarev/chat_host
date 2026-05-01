@@ -1,0 +1,29 @@
+[Unit]
+Description=llama.cpp Server
+After=network.target
+
+[Service]
+Type=simple
+User={{ llamacpp_user }}
+Group={{ llamacpp_group }}
+WorkingDirectory={{ llamacpp_install_dir }}
+ExecStart={{ llamacpp_build_dir }}/bin/llama-server \
+  --host {{ llamacpp_server_host }} \
+  --port {{ llamacpp_server_port }} \
+  --model {{ llamacpp_model_path }} \
+  {{ llamacpp_extra_args }}
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+
+# Security settings
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths={{ llamacpp_install_dir }}
+ReadOnlyPaths=/opt/models
+
+[Install]
+WantedBy=multi-user.target

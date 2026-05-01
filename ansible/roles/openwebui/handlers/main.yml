@@ -1,0 +1,22 @@
+---
+# openwebui role handlers
+
+- name: rebuild openwebui
+  ansible.builtin.command:
+    cmd: npm run build
+    chdir: "{{ openwebui_install_dir }}"
+  become_user: "{{ openwebui_user }}"
+  async: 1800
+  poll: 10
+  listen: rebuild openwebui
+
+- name: reload systemd
+  ansible.builtin.systemd:
+    daemon_reload: true
+  listen: reload systemd
+
+- name: restart openwebui
+  ansible.builtin.systemd:
+    name: "{{ openwebui_service_name }}"
+    state: restarted
+  listen: restart openwebui

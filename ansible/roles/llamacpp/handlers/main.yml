@@ -1,0 +1,22 @@
+---
+# llamacpp role handlers
+
+- name: rebuild llamacpp
+  ansible.builtin.command:
+    cmd: "cmake --build . --config Release {{ '--parallel ' + (llamacpp_build_threads | string) if llamacpp_build_threads > 0 else '--parallel' }}"
+    chdir: "{{ llamacpp_build_dir }}"
+  become_user: "{{ llamacpp_user }}"
+  async: 3600
+  poll: 10
+  listen: rebuild llamacpp
+
+- name: reload systemd
+  ansible.builtin.systemd:
+    daemon_reload: true
+  listen: reload systemd
+
+- name: restart llamacpp
+  ansible.builtin.systemd:
+    name: "{{ llamacpp_service_name }}"
+    state: restarted
+  listen: restart llamacpp

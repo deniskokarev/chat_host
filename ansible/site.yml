@@ -1,0 +1,49 @@
+---
+# Chat Host Ansible Playbook
+# Configures llamacpp, models, openwebui, and other chat tools
+
+- name: Configure Chat Host with LLM Tools
+  hosts: chat_servers
+  become: true
+  
+  pre_tasks:
+    - name: Update apt cache
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+      tags: [always]
+
+    - name: Install common dependencies
+      ansible.builtin.apt:
+        name:
+          - curl
+          - wget
+          - git
+          - build-essential
+          - cmake
+          - python3
+          - python3-pip
+          - python3-venv
+          - pkg-config
+          - libcurl4-openssl-dev
+        state: present
+      tags: [always]
+
+  roles:
+    - role: llamacpp
+      tags: [llamacpp]
+
+    - role: models
+      tags: [models]
+
+    - role: openwebui
+      tags: [openwebui]
+
+  post_tasks:
+    - name: Display service information
+      ansible.builtin.debug:
+        msg:
+          - "Chat Host deployment complete!"
+          - "llamacpp server: http://{{ llamacpp_server_host }}:{{ llamacpp_server_port }}"
+          - "Open WebUI: http://{{ openwebui_host }}:{{ openwebui_port }}"
+      tags: [always]

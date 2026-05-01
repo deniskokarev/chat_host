@@ -1,0 +1,35 @@
+---
+# models role defaults
+
+# Directory to store downloaded models
+models_dir: "/opt/models"
+
+# System user/group for models
+models_user: "llamacpp"
+models_group: "llamacpp"
+
+# List of models to download from HuggingFace
+# Each model should have:
+#   - name: Short identifier
+#   - repo: HuggingFace repo ID (e.g., "bartowski/Llama-3.2-3B-Instruct-GGUF")
+#   - file: Filename to download
+#   - url: (optional) Direct URL instead of HF repo
+models_list: []
+  # Example:
+  # - name: "llama-3.2-3b-instruct"
+  #   repo: "bartowski/Llama-3.2-3B-Instruct-GGUF"
+  #   file: "Llama-3.2-3B-Instruct-Q4_K_M.gguf"
+  # - name: "mistral-7b-instruct"
+  #   repo: "TheBloke/Mistral-7B-Instruct-v0.2-GGUF"
+  #   file: "mistral-7b-instruct-v0.2.Q4_K_M.gguf"
+
+# HuggingFace token for private models (optional)
+# Set via: ansible-playbook -e "hf_token=your_token_here"
+hf_token: ""
+
+# Download timeout (seconds)
+models_download_timeout: 3600
+
+# Whether to create symlinks for easy access
+models_create_symlinks: true
+models_default_model_link: "{{ models_dir }}/default.gguf"

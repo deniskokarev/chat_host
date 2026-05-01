@@ -1,0 +1,26 @@
+[Unit]
+Description=Open WebUI
+After=network.target llamacpp.service
+Wants=llamacpp.service
+
+[Service]
+Type=simple
+User={{ openwebui_user }}
+Group={{ openwebui_group }}
+WorkingDirectory={{ openwebui_install_dir }}
+EnvironmentFile={{ openwebui_install_dir }}/.env
+ExecStart={{ openwebui_install_dir }}/venv/bin/python -m uvicorn backend.main:app --host {{ openwebui_host }} --port {{ openwebui_port }} --forwarded-allow-ips '*'
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+
+# Security settings
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths={{ openwebui_install_dir }} {{ openwebui_data_dir }}
+
+[Install]
+WantedBy=multi-user.target

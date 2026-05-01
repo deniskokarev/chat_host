@@ -1,0 +1,111 @@
+---
+# llamacpp role tasks
+
+- name: Install build dependencies
+  ansible.builtin.apt:
+    name:
+      - build-essential
+      - cmake
+      - git
+      - libcurl4-openssl-dev
+      - libgomp1
+    state: present
+
+- name: Install CUDA toolkit (if enabled)
+  ansible.builtin.apt:
+    name:
+      - nvidia-cuda-toolkit
+    state: present
+  when: llamacpp_build_cuda | bool
+
+- name: Create llamacpp group
+  ansible.builtin.group:
+    name: "{{ llamacpp_group }}"
+    state: present
+
+- name: Create llamacpp user
+  ansible.builtin.user:
+    name: "{{ llamacpp_user }}"
+    group: "{{ llamacpp_group }}"
+    shell: /bin/false
+    system: true
+    create_home: false
+    state: present
+
+- name: Create installation directory
+  ansible.builtin.file:
+    path: "{{ llamacpp_install_dir }}"
+    state: directory
+    owner: "{{ llamacpp_user }}"
+    group: "{{ llamacpp_group }}"
+    mode: '0755'
+
+- name: Clone llamacpp repository
+  ansible.builtin.git:
+    repo: "{{ llamacpp_repo }}"
+    dest: "{{ llamacpp_install_dir }}"
+    version: "{{ llamacpp_version }}"
+    force: true
+  become_user: "{{ llamacpp_user }}"
+  notify: rebuild llamacpp
+
+- name: Create build directory
+  ansible.builtin.file:
+    path: "{{ llamacpp_build_dir }}"
+    state: directory
+    owner: "{{ llamacpp_user }}"
+    group: "{{ llamacpp_group }}"
+    mode: '0755'
+
+- name: Configure llamacpp build with CMake
+  ansible.builtin.command:
+    cmd: >
+      cmake .. 
+      -DCMAKE_BUILD_TYPE=Release
+      {{ '-DLLAMA_CUDA=ON' if llamacpp_build_cuda | bool else '-DLLAMA_CUDA=OFF' }}
+      {{ '-DLLAMA_VULKAN=ON' if llamacpp_build_vulkan | bool else '' }}
+      {{ '-DLLAMA_CLBLAST=ON' if llamacpp_build_opencl | bool else '' }}
+      {{ '-DLLAMA_METAL=ON' if llamacpp_build_metal | bool else '' }}
+      {{ '-DCMAKE_CUDA_ARCHITECTURES=' + llamacpp_cuda_architectures if llamacpp_cuda_architectures else '' }}
+    chdir: "{{ llamacpp_build_dir }}"
+    creates: "{{ llamacpp_build_dir }}/CMakeCache.txt"
+  become_user: "{{ llamacpp_user }}"
+  notify: rebuild llamacpp
+
+- name: Build llamacpp
+  ansible.builtin.command:
+    cmd: "cmake --build . --config Release {{ '--parallel ' + (llamacpp_build_threads | string) if llamacpp_build_threads > 0 else '--parallel' }}"
+    chdir: "{{ llamacpp_build_dir }}"
+  become_user: "{{ llamacpp_user }}"
+  async: 3600
+  poll: 10
+  changed_when: false
+  notify: restart llamacpp
+
+- name: Verify llamacpp server binary exists
+  ansible.builtin.stat:
+    path: "{{ llamacpp_build_dir }}/bin/llama-server"
+  register: llamacpp_binary
+
+- name: Fail if llamacpp server not built
+  ansible.builtin.fail:
+    msg: "llamacpp server binary not found at {{ llamacpp_build_dir }}/bin/llama-server"
+  when: not llamacpp_binary.stat.exists
+
+- name: Install systemd service for llamacpp
+  ansible.builtin.template:
+    src: llamacpp.service.j2
+    dest: "/etc/systemd/system/{{ llamacpp_service_name }}.service"
+    owner: root
+    group: root
+    mode: '0644'
+  notify:
+    - reload systemd
+    - restart llamacpp
+
+- name: Enable and start llamacpp service
+  ansible.builtin.systemd:
+    name: "{{ llamacpp_service_name }}"
+    enabled: true
+    state: started
+    daemon_reload: true

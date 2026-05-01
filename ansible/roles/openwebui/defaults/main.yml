@@ -1,0 +1,43 @@
+---
+# openwebui role defaults
+
+# Repository and version
+openwebui_repo: "https://github.com/open-webui/open-webui"
+openwebui_version: "main"
+openwebui_install_dir: "/opt/openwebui"
+
+# Server configuration
+openwebui_host: "0.0.0.0"
+openwebui_port: 3000
+openwebui_data_dir: "/opt/openwebui/data"
+
+# Backend API configuration
+# By default, connects to llamacpp server
+openwebui_ollama_api_base_url: "http://localhost:8080"
+openwebui_openai_api_base_url: ""  # Optional OpenAI-compatible API
+
+# System user
+openwebui_user: "openwebui"
+openwebui_group: "openwebui"
+
+# Service configuration
+openwebui_service_name: "openwebui"
+
+# Python/Node versions
+openwebui_python_version: "python3"
+openwebui_node_version: "20"
+
+# Environment variables
+openwebui_env:
+  HOST: "{{ openwebui_host }}"
+  PORT: "{{ openwebui_port }}"
+  DATA_DIR: "{{ openwebui_data_dir }}"
+  OLLAMA_API_BASE_URL: "{{ openwebui_ollama_api_base_url }}"
+  # Uncomment to enable specific features
+  # ENABLE_SIGNUP: "true"
+  # ENABLE_LOGIN_FORM: "true"
+  # WEBUI_SECRET_KEY: "your-secret-key-here"
+
+# Build options
+openwebui_install_node: true
+openwebui_build_frontend: true
